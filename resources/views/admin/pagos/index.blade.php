@@ -588,7 +588,7 @@ const FiltrosModule = {
                 <td><strong>#${pago.id}</strong></td>
                 <td>
                     <a href="/admin/prestamos/${pago.prestamo_id}" class="text-primary">
-                        Préstamo #${pago.prestamo_id}
+                        ${pago.prestamo.codigo}
                     </a>
                 </td>
                 <td>${cliente.nombre || 'N/A'} ${cliente.apellido || ''}</td>

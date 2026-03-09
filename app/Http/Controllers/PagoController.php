@@ -78,7 +78,8 @@ class PagoController extends Controller
 
             // Ordenar
             $sortBy = $request->get('sort_by', 'fecha_programada');
-            $sortOrder = $request->get('sort_order', 'desc');
+            //$sortOrder = $request->get('sort_order', 'desc');
+            $sortOrder = $request->get('sort_order', 'asc');
             $query->orderBy($sortBy, $sortOrder);
 
             // Paginar
