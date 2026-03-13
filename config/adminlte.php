@@ -348,11 +348,24 @@ return [
         [
             'text' => 'Configuración',
             'url' => 'admin/configuraciones',
+            'can' => 'configuraciones.index',
             'icon' => 'fas fa-fw fa-cog',
         ],
         [
+            'text' => 'Sedes',
+            'icon' => 'fas fa-building',
+            'can'  => 'sedes.index',
+            'submenu' => [
+                [
+                    'text' => 'Listado de sedes',
+                    'url' => 'admin/sedes',
+                ],
+            ],    
+        ],
+        [
             'text' => 'Roles',
-            'icon' => 'fas fa-fw fa-user-check',
+            'icon' => 'fas fa-shield-alt',
+            'can'  => 'roles.index',
             'submenu' => [
                 [
                     'text' => 'Listado de roles',
@@ -363,6 +376,7 @@ return [
         [
             'text' => 'Usuarios',
             'icon' => 'fas fa-fw fa-users',
+            'can'  => 'usuarios.index',
             'submenu' => [
                 [
                     'text' => 'Listado de usuaios',
@@ -393,6 +407,7 @@ return [
         [
             'text' => 'Tipo Prestamo',
             'icon' => 'fas fa-tasks',
+            'can'  => 'tiposprestamos.index',
             'submenu' => [
                 [
                     'text' => 'Tipos de Prestamos',
@@ -403,10 +418,12 @@ return [
         [
             'text' => 'Prestamos',
             'icon' => 'fas fa-hand-holding-usd',
+            'can'  => 'prestamos.index',
             'submenu' => [
                 [
                     'text' => 'Listado de Prestamos',
                     'url' => 'admin/prestamos',
+                    'can'  => 'prestamos.index',
                 ],
             ],    
         ],

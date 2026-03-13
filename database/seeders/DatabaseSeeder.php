@@ -30,6 +30,8 @@ class DatabaseSeeder extends Seeder
                 TipoPrestamoSeeder::class,
                 FrecuenciasPagoSeeder::class,
                 TipoPrestamoFrecuenciaSeeder::class,
+                SedeSeeder::class,
+                RoleAndPermissionSeeder::class,
             ]
         );
 

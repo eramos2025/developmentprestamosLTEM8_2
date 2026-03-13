@@ -27,11 +27,14 @@ class RoleSeeder extends Seeder
         ])->assignRole('ADMINISTRADOR');
         */
 
+        /*
         // Crear rol (evita duplicados)
         $admin = Role::firstOrCreate([
             'name' => 'ADMINISTRADOR'
         ]);
 
+        
+        // CREA USUARIO POR DEFECTO
         // Usuario 1
         User::firstOrCreate(
             ['email' => 'admin@test.com'],
@@ -67,7 +70,8 @@ class RoleSeeder extends Seeder
                 'password' => Hash::make('12345678'),
             ]
         )->assignRole($admin);
-        
+        */
+
 
     }
 }

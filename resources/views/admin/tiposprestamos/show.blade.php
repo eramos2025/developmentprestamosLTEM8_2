@@ -202,12 +202,13 @@ esperarJQuery(function($) {
             });
 
             console.log('📦 Datos:', frecuencias);
-            console.log('🔗 URL:', '/api/admin/tiposprestamos/{{ $tipoPrestamo->id }}/frecuencias');
-            
+            //console.log('🔗 URL:', '/api/admin/tiposprestamos/{{ $tipoPrestamo->id }}/frecuencias');
+            console.log('🔗 URL:', '/admin/api/tiposprestamos/{{ $tipoPrestamo->id }}/frecuencias');
+            //url: '/api/admin/tiposprestamos/{{ $tipoPrestamo->id }}/frecuencias',
 
             // AJAX
             $.ajax({
-                url: '/api/admin/tiposprestamos/{{ $tipoPrestamo->id }}/frecuencias',
+                url: '/admin/api/tiposprestamos/{{ $tipoPrestamo->id }}/frecuencias',
                 method: 'PUT',
                 data: {
                     frecuencias: frecuencias,

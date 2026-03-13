@@ -1139,7 +1139,8 @@
                 UIControls.showLoader('Cargando frecuencias de pago...');
                 
                 // Petición AJAX
-                const url = '/api/admin/tiposprestamos/'+ tipoPrestamoId +'/obtenerFrecuenciasHabilitadas';
+                // const url = '/api/admin/tiposprestamos/'+ tipoPrestamoId +'/obtenerFrecuenciasHabilitadas';
+                const url = '/admin/api/tiposprestamos/'+ tipoPrestamoId +'/obtenerFrecuenciasHabilitadas';
                 
                 AjaxModule.get(
                     url,

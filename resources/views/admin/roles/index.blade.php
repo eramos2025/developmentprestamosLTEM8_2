@@ -1,185 +1,194 @@
 @extends('adminlte::page')
 
-{{-- Customize layout sections --}}
+@section('title', 'Roles del Sistema')
 
 @section('content_header')
-<h1>Lista de Roles</h1>
+    <div class="d-flex justify-content-between align-items-center">
+        <h1><i class="fas fa-shield-alt mr-2"></i>Roles del Sistema</h1>
+        @can('roles.create')
+            <a href="{{ route('admin.roles.create') }}" class="btn btn-primary">
+                <i class="fas fa-plus mr-1"></i> Nuevo Rol
+            </a>
+        @endcan
+    </div>
 @stop
 
-{{-- Content body: main page content --}}
 @section('content')
-    <!--<p>Welcome to this beautiful admin panel.</p>-->
 
-<div class="row">
-    <div class="col-md-10">
-        <div class="card card-outline card-primary">
-
-        <div class="card-header">
-            <h3 class="card-title">Roles registrados</h3>
-            <div class="card-tools">
-                <a href="{{ url('/admin/roles/create') }}" class="btn btn-primary"> Crear nuevo</a> 
+{{-- Resumen ─────────────────────────────────────────────────────────────────--}}
+<div class="row mb-3">
+    <div class="col-md-4">
+        <div class="info-box shadow-sm">
+            <span class="info-box-icon bg-primary"><i class="fas fa-shield-alt"></i></span>
+            <div class="info-box-content">
+                <span class="info-box-text">Roles Registrados</span>
+                <span class="info-box-number">{{ $roles->count() }}</span>
             </div>
-            <!-- /.card-tools -->
         </div>
- <!-- /.card-header -->
-<div class="card-body">
-    <table id="table1" class="table table-bordered table-hover table-striped table-sm">
-       <thead>
-        <tr class="thead-dark">
-            <th>Nro</th>
-            <th>Nombre del Rol</th>
-            <th>Accion</th>
-        </tr>
-       </thead>
-       @php
-           $contador = 1;
-       @endphp
-    <tbody>
-    @foreach ($roles as $role)
-        <tr>
-            <td>{{ $contador++}} </td>
-            <td>{{ $role->name }} </td>
-            <!-- Botones de Acciones CRUD ... -->
-            <td>
-                <div class="btn-group" role="group" aria-label="Basic example">
-                    {{-- Ver --}}
-                    <a href="{{ url('/admin/roles/'.$role->id) }}" class="btn btn-info btn-sm">
-                        <i class="fa fa-eye"></i>
-                    </a>
-
-                    {{-- Editar --}}
-                    <a href="{{ url('/admin/roles/'.$role->id . '/edit') }}" class="btn btn-success btn-sm">
-                        <i class="fa fa-pencil-alt"></i>
-                    </a>
-
-                    {{-- Eliminar --}}
-                    <form action="{{ url('/admin/roles/'.$role->id) }}" method="POST" id="miFormulario{{ $role->id }}">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit" class="btn btn-danger btn-sm" onclick="preguntar{{ $role->id }}(event)">
-                            <i class="fa fa-trash"></i>
-                        </button>
-                    </form>
-                </div>
-
-                <script>
-                    function preguntar{{ $role->id }}(event) {
-                        event.preventDefault();
-                        Swal.fire({
-                            title: '¿Desea eliminar este registro?',
-                            text: '',
-                            icon: 'question',
-                            showDenyButton: true,
-                            confirmButtonText: 'Eliminar',
-                            confirmButtonColor: '#dc3545',
-                            denyButtonColor: '#6c757d',
-                            denyButtonText: 'Cancelar',
-                        }).then((result) => {
-                            if (result.isConfirmed) {
-                                document.getElementById('miFormulario{{ $role->id }}').submit();
-                            }
-                        });
-                    }
-                </script>
-            </td>
-
-        </tr>
-    @endforeach
-    </tbody>
-    </table>
-</div>
-
+    </div>
+    <div class="col-md-4">
+        <div class="info-box shadow-sm">
+            <span class="info-box-icon bg-success"><i class="fas fa-key"></i></span>
+            <div class="info-box-content">
+                <span class="info-box-text">Permisos en el Sistema</span>
+                <span class="info-box-number">{{ $totalPermisos }}</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="info-box shadow-sm">
+            <span class="info-box-icon bg-info"><i class="fas fa-users"></i></span>
+            <div class="info-box-content">
+                <span class="info-box-text">Usuarios Totales</span>
+                <span class="info-box-number">{{ $totalUsuarios }}</span>
+            </div>
         </div>
     </div>
 </div>
 
+{{-- Tabla ────────────────────────────────────────────────────────────────────--}}
+<div class="card shadow-sm">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fas fa-list mr-1"></i> Listado de Roles</h3>
+    </div>
+    <div class="card-body table-responsive p-0">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="thead-dark">
+                <tr>
+                    <th width="5%">#</th>
+                    <th width="20%">Nombre del Rol</th>
+                    <th width="12%" class="text-center">Tipo</th>
+                    <th width="30%">Cobertura de Permisos</th>
+                    <th width="10%" class="text-center">Permisos</th>
+                    <th width="10%" class="text-center">Usuarios</th>
+                    <th width="13%" class="text-center">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($roles as $role)
+                @php
+                    $cobertura = $totalPermisos > 0
+                        ? round(($role->permissions_count / $totalPermisos) * 100)
+                        : 0;
+                    $colorBarra = $cobertura >= 80 ? 'success'
+                        : ($cobertura >= 50 ? 'info'
+                        : ($cobertura >= 20 ? 'warning' : 'danger'));
+                @endphp
+                <tr>
+                    <td class="text-muted">{{ $loop->iteration }}</td>
 
+                    <td>
+                        <strong class="text-primary">{{ $role->name }}</strong>
+                        @if($role->protegido)
+                            <i class="fas fa-lock text-muted ml-1 small"
+                               title="Rol protegido — no se puede eliminar"
+                               data-toggle="tooltip"></i>
+                        @endif
+                    </td>
 
+                    <td class="text-center">
+                        @if($role->protegido)
+                            <span class="badge badge-secondary">
+                                <i class="fas fa-cog mr-1"></i>Sistema
+                            </span>
+                        @else
+                            <span class="badge badge-light border">
+                                <i class="fas fa-user-cog mr-1"></i>Personalizado
+                            </span>
+                        @endif
+                    </td>
+
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <div class="progress flex-grow-1 mr-2" style="height:10px; border-radius:5px;">
+                                <div class="progress-bar bg-{{ $colorBarra }}"
+                                     role="progressbar"
+                                     style="width:{{ $cobertura }}%">
+                                </div>
+                            </div>
+                            <small class="text-muted" style="min-width:36px;">
+                                {{ $cobertura }}%
+                            </small>
+                        </div>
+                    </td>
+
+                    <td class="text-center">
+                        <span class="badge badge-success px-2">{{ $role->permissions_count }}</span>
+                    </td>
+
+                    <td class="text-center">
+                        <span class="badge badge-info px-2">{{ $role->users_count }}</span>
+                    </td>
+
+                    <td class="text-center">
+                        @can('roles.show')
+                            <a href="{{ route('admin.roles.show', $role->id) }}"
+                               class="btn btn-sm btn-info" title="Ver detalle">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                        @endcan
+                        @can('roles.edit')
+                            <a href="{{ route('admin.roles.edit', $role->id) }}"
+                               class="btn btn-sm btn-warning" title="Editar permisos">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                        @endcan
+                        @can('roles.destroy')
+                            @if(!$role->protegido && $role->users_count == 0)
+                                <form action="{{ route('admin.roles.destroy', $role->id) }}"
+                                      method="POST" class="d-inline form-eliminar">
+                                    @csrf @method('DELETE')
+                                    <button type="submit" class="btn btn-sm btn-danger"
+                                            title="Eliminar"
+                                            data-nombre="{{ $role->name }}">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </form>
+                            @else
+                                <button class="btn btn-sm btn-danger" disabled
+                                    title="{{ $role->protegido ? 'Rol protegido del sistema' : 'Tiene usuarios asignados' }}">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            @endif
+                        @endcan
+                    </td>
+                </tr>
+                @empty
+                <tr>
+                    <td colspan="7" class="text-center text-muted py-5">
+                        <i class="fas fa-shield-alt fa-2x mb-2 d-block"></i>
+                        No hay roles registrados.
+                    </td>
+                </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@include('admin.layouts.partials._alertas')
 @stop
 
-
-
-
-{{-- Push extra CSS --}}
-@push('css')
-<style>
-/* Fondo transparente y sin borde en el contenedor de botones */
-#table1_wrapper .dt-buttons {
-    background-color: transparent;
-    box-shadow: none;
-    border: none;
-    display: flex;
-    justify-content: center; /* Centra los botones */
-    gap: 10px;               /* Espaciado entre botones */
-    margin-bottom: 15px;     /* Separa los botones de la tabla */
-}
-
-/* Estilo general de los botones */
-#table1_wrapper .btn {
-    color: #fff;             /* Texto blanco */
-    border-radius: 4px;      /* Bordes redondeados */
-    padding: 6px 14px;       /* Espaciado interno */
-    font-size: 14px;         /* Tamaño de fuente */
-    transition: all 0.2s ease-in-out; /* Efecto suave */
-}
-
-/* Colores personalizados por tipo de botón */
-.btn-danger  { background-color: #dc3545; border: none; }
-.btn-success { background-color: #28a745; border: none; }
-.btn-info    { background-color: #17a2b8; border: none; }
-.btn-warning { background-color: #ffc107; color: #212529; border: none; }
-.btn-default { background-color: #6c757d; color: #fff; border: none; }
-
-/* Efecto hover para todos los botones */
-#table1_wrapper .btn:hover {
-    opacity: 0.85;
-    transform: translateY(-1px);
-}
-</style>
-@endpush
-
-
-
-{{-- Push extra scripts --}}
-@push('js')
+@section('js')
 <script>
-/*
-    $(document).ready(function() {
-        $('#table1').DataTable();
-    });
-*/
+$(document).ready(function () {
+    $('[data-toggle="tooltip"]').tooltip();
 
-$(function () {
-    $("#table1").DataTable({
-        pageLength: 5,
-        language: {
-            emptyTable: "No hay información",
-            info: "Mostrando _START_ a _END_ de _TOTAL_ roles",
-            infoEmpty: "Mostrando 0 a 0 de 0 roles",
-            infoFiltered: "(filtrado de _MAX_ roles totales)",
-            lengthMenu: "Mostrar _MENU_ roles",
-            loadingRecords: "Cargando...",
-            processing: "Procesando...",
-            search: "Buscador:",
-            zeroRecords: "Sin resultados encontrados",
-            paginate: {
-                first: "Primero",
-                last: "Último",
-                next: "Siguiente",
-                previous: "Anterior"
-            }
-        },
-        responsive: true,
-        lengthChange: true,
-        autoWidth: false,
-        buttons: [
-            { text: '<i class="fa fa-copy"></i> COPIAR', extend: 'copy', className: 'btn btn-default' },
-            { text: '<i class="fa fa-file-pdf"></i> PDF', extend: 'pdf', className: 'btn btn-danger' },
-            { text: '<i class="fa fa-file-csv"></i> CSV', extend: 'csv', className: 'btn btn-info' },
-            { text: '<i class="fa fa-file-excel"></i> EXCEL', extend: 'excel', className: 'btn btn-success' },
-            { text: '<i class="fa fa-print"></i> IMPRIMIR', extend: 'print', className: 'btn btn-warning' }
-        ]
-    }).buttons().container().appendTo('#table1_wrapper .col-md-6:eq(0)');
+    $('.form-eliminar').on('submit', function (e) {
+        e.preventDefault();
+        const form   = this;
+        const nombre = $(this).find('button[data-nombre]').data('nombre');
+        Swal.fire({
+            title: '¿Eliminar rol?',
+            html:  `El rol <strong>${nombre}</strong> será eliminado permanentemente.`,
+            icon:  'warning',
+            showCancelButton:    true,
+            confirmButtonColor:  '#e3342f',
+            cancelButtonColor:   '#6c757d',
+            confirmButtonText:   'Sí, eliminar',
+            cancelButtonText:    'Cancelar',
+        }).then(result => { if (result.isConfirmed) form.submit(); });
+    });
 });
 </script>
-@endpush
+@stop

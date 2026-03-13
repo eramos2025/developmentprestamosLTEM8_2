@@ -2,117 +2,218 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
 class RoleController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
+    // Roles del sistema que NO se pueden eliminar ni renombrar
+    private const ROLES_PROTEGIDOS = [
+        'ADMINISTRADOR',
+        'SUPERVISOR',
+        'ASISTENTE',
+        'AGENTE',
+        'ANALISTA',
+    ];
+
+    public function __construct()
+    {
+        $this->middleware('permission:roles.index')->only('index');
+        $this->middleware('permission:roles.show')->only('show');
+        $this->middleware('permission:roles.create|roles.store')->only(['create', 'store']);
+        $this->middleware('permission:roles.edit|roles.update')->only(['edit', 'update']);
+        $this->middleware('permission:roles.destroy')->only('destroy');
+    }
+
+    // ── INDEX ─────────────────────────────────────────────────────────────────
+
     public function index()
     {
-        //
-        $roles = Role::all();
-        return view("admin.roles.index", compact('roles'));
+        $roles = Role::withCount(['permissions', 'users'])
+            ->orderBy('name')
+            ->get()
+            ->map(function ($role) {
+                $role->protegido = in_array($role->name, self::ROLES_PROTEGIDOS);
+                return $role;
+            });
+
+        $totalPermisos = Permission::count();
+        $totalUsuarios = User::count();
+
+        return view('admin.roles.index', compact('roles', 'totalPermisos', 'totalUsuarios'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
+    // ── CREATE ────────────────────────────────────────────────────────────────
+
     public function create()
     {
-        //
-        return view("admin.roles.create");
+        $permisosAgrupados = $this->getPermisosAgrupados();
+        return view('admin.roles.create', compact('permisosAgrupados'));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
+    // ── STORE ─────────────────────────────────────────────────────────────────
+
     public function store(Request $request)
     {
-        //
-        /*
-        $datos = $request->all();
-        return response()->json($datos);
-        */
-        // Validación
         $request->validate([
-            "name"=> "required"
+            'name'       => 'required|string|max:100|unique:roles,name',
+            'permisos'   => 'nullable|array',
+            'permisos.*' => 'exists:permissions,name',
         ]);
 
-        //Cargamos los datos
-        $role = new Role();
-        $role->name = $request->name;
-        $role->save();
+        try {
+            $role = Role::create(['name' => strtoupper(trim($request->name))]);
 
-        //Redirige con mensaje de exito!!
-        return redirect()->route('admin.roles.index')
-            ->with('mensaje', 'Rol guardado correctamente.')
-            ->with('icono', 'success');
+            if ($request->filled('permisos')) {
+                $role->syncPermissions($request->permisos);
+            }
 
+            app()[PermissionRegistrar::class]->forgetCachedPermissions();
+
+            Log::info("Rol creado: {$role->name}", ['admin' => auth()->id()]);
+
+            return redirect()->route('admin.roles.index')
+                ->with('mensaje', "Rol {$role->name} creado correctamente.")
+                ->with('icono', 'success');
+
+        } catch (\Exception $e) {
+            Log::error('Error al crear rol: ' . $e->getMessage());
+            return back()->withInput()
+                ->with('mensaje', 'Error al crear el rol.')
+                ->with('icono', 'error');
+        }
     }
 
-    /**
-     * Display the specified resource.
-     */
+    // ── SHOW ──────────────────────────────────────────────────────────────────
+
     public function show(string $id)
     {
-        //
-        $role = Role::find($id);
-        return view('admin.roles.show', compact('role'));
+        $role = Role::with('permissions')->findOrFail($id);
+
+        $permisosAgrupados = $role->permissions
+            ->groupBy(fn($p) => explode('.', $p->name)[0])
+            ->sortKeys();
+
+        $usuarios = User::role($role->name)
+            ->with('sede')
+            ->orderBy('name')
+            ->get();
+
+        $protegido           = in_array($role->name, self::ROLES_PROTEGIDOS);
+        $totalPermisosGlobal = Permission::count();
+        $cobertura           = $totalPermisosGlobal > 0
+            ? round(($role->permissions->count() / $totalPermisosGlobal) * 100)
+            : 0;
+
+        return view('admin.roles.show', compact(
+            'role', 'permisosAgrupados', 'usuarios',
+            'protegido', 'cobertura', 'totalPermisosGlobal'
+        ));
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
+    // ── EDIT ──────────────────────────────────────────────────────────────────
+
     public function edit(string $id)
     {
-        //
-          $role = Role::find($id);
-        return view('admin.roles.edit', compact('role'));
+        $role              = Role::with('permissions')->findOrFail($id);
+        $permisosActivos   = $role->permissions->pluck('name')->toArray();
+        $permisosAgrupados = $this->getPermisosAgrupados();
+        $protegido         = in_array($role->name, self::ROLES_PROTEGIDOS);
+
+        return view('admin.roles.edit', compact(
+            'role', 'permisosAgrupados', 'permisosActivos', 'protegido'
+        ));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
+    // ── UPDATE ────────────────────────────────────────────────────────────────
+
     public function update(Request $request, string $id)
     {
-        /*
-        $datos = $request->all();
-        return response()->json($datos);
-        */
+        $role = Role::findOrFail($id);
 
-        // Validación
         $request->validate([
-            "name"=> "required"
+            'name'       => 'required|string|max:100|unique:roles,name,' . $id,
+            'permisos'   => 'nullable|array',
+            'permisos.*' => 'exists:permissions,name',
         ]);
 
-        //Cargamos los datos
-        $role = Role::find($id);
-        $role->name = $request->name;
-        $role->save();
+        try {
+            $nombreAnterior = $role->name;
 
-        //Redirige con mensaje de exito!!
-        return redirect()->route('admin.roles.index')
-            ->with('mensaje', 'Rol Modificado correctamente.')
-            ->with('icono', 'success');
+            // Solo cambiar nombre si NO es un rol protegido del sistema
+            if (! in_array($role->name, self::ROLES_PROTEGIDOS)) {
+                $role->name = strtoupper(trim($request->name));
+                $role->save();
+            }
 
+            // Sincronizar permisos siempre (incluso en roles protegidos)
+            $role->syncPermissions($request->permisos ?? []);
+
+            app()[PermissionRegistrar::class]->forgetCachedPermissions();
+
+            Log::info("Rol actualizado: {$nombreAnterior} → {$role->name}", ['admin' => auth()->id()]);
+
+            return redirect()->route('admin.roles.index')
+                ->with('mensaje', "Rol {$role->name} actualizado correctamente.")
+                ->with('icono', 'success');
+
+        } catch (\Exception $e) {
+            Log::error('Error al actualizar rol: ' . $e->getMessage());
+            return back()->withInput()
+                ->with('mensaje', 'Error al actualizar el rol.')
+                ->with('icono', 'error');
+        }
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
+    // ── DESTROY ───────────────────────────────────────────────────────────────
+
     public function destroy(string $id)
     {
-        //
+        $role = Role::findOrFail($id);
 
-         Role::destroy($id);  
+        if (in_array($role->name, self::ROLES_PROTEGIDOS)) {
+            return back()
+                ->with('mensaje', "El rol '{$role->name}' es un rol del sistema y no puede eliminarse.")
+                ->with('icono', 'warning');
+        }
 
-        //Redirige con mensaje de exito!!
-        return redirect()->route('admin.roles.index')
-            ->with('mensaje', 'Eliminado correctamente.')
-            ->with('icono', 'success');
+        if ($role->users()->count() > 0) {
+            return back()
+                ->with('mensaje', "No se puede eliminar el rol '{$role->name}' porque tiene usuarios asignados.")
+                ->with('icono', 'warning');
+        }
 
+        try {
+            $nombre = $role->name;
+            $role->delete();
+
+            app()[PermissionRegistrar::class]->forgetCachedPermissions();
+
+            Log::info("Rol eliminado: {$nombre}", ['admin' => auth()->id()]);
+
+            return redirect()->route('admin.roles.index')
+                ->with('mensaje', "Rol {$nombre} eliminado correctamente.")
+                ->with('icono', 'success');
+
+        } catch (\Exception $e) {
+            Log::error('Error al eliminar rol: ' . $e->getMessage());
+            return back()
+                ->with('mensaje', 'Error al eliminar el rol.')
+                ->with('icono', 'error');
+        }
+    }
+
+    // ── HELPER ────────────────────────────────────────────────────────────────
+
+    private function getPermisosAgrupados(): \Illuminate\Support\Collection
+    {
+        return Permission::orderBy('name')
+            ->get()
+            ->groupBy(fn($p) => explode('.', $p->name)[0])
+            ->sortKeys();
     }
 }

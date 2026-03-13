@@ -25,6 +25,10 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        //----
+        'sede_id',
+        'activo',
+
     ];
 
     /**
@@ -47,6 +51,43 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'activo'            => 'boolean',
         ];
     }
+
+    // ─── Relaciones ───────────────────────────────────────────────────────────
+
+    public function sede()
+    {
+        return $this->belongsTo(Sede::class);
+    }
+
+    // ─── Helpers de Sede ─────────────────────────────────────────────────────
+
+    /**
+     * ¿El usuario está limitado a ver únicamente registros de su propia sede?
+     * Aplica solo para ASISTENTE y AGENTE.
+     */
+    public function tieneRestriccionDeSede(): bool
+    {
+        return $this->hasAnyRole(['ASISTENTE', 'AGENTE']);
+    }
+
+    /**
+     * ¿El usuario puede ver registros de todas las sedes?
+     */
+    public function verTodasLasSedes(): bool
+    {
+        return $this->hasAnyRole(['ADMINISTRADOR', 'SUPERVISOR', 'ANALISTA']);
+    }
+
+    /**
+     * Nombre de la sede del usuario o "Sin sede" si no tiene asignada.
+     */
+    public function getNombreSedeAttribute(): string
+    {
+        return $this->sede?->nombre ?? 'Sin sede';
+    }
+
+
 }

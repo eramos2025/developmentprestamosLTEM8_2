@@ -6,17 +6,32 @@ use Illuminate\Http\Request;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
+use App\Models\Sede;
+use Illuminate\Support\Facades\Log;
 
 class UsuarioController extends Controller
 {
+
+    public function __construct()
+    {
+        $this->middleware('permission:usuarios.index')->only('index');
+        $this->middleware('permission:usuarios.show')->only('show');
+        $this->middleware('permission:usuarios.create|usuarios.store')->only(['create', 'store']);
+        $this->middleware('permission:usuarios.edit|usuarios.update')->only(['edit', 'update']);
+        $this->middleware('permission:usuarios.destroy')->only('destroy');
+    }
+
     /**
      * Display a listing of the resource.
      */
     public function index()
     {
         //
-        $usuarios = User::all();
-        return view("admin.usuarios.index", compact('usuarios'));
+        //$usuarios = User::all();
+        //return view("admin.usuarios.index", compact('usuarios'));
+
+        $usuarios = User::with(['sede', 'roles'])->paginate(15);
+        return view('admin.usuarios.index', compact('usuarios'));
 
     }
 
@@ -26,8 +41,12 @@ class UsuarioController extends Controller
     public function create()
     {
         // Trae todos los Roles
-        $roles = Role::all();
-        return view('admin.usuarios.create', compact('roles'));
+        //$roles = Role::all();
+        //return view('admin.usuarios.create', compact('roles'));
+
+        $roles = Role::orderBy('name')->get();
+        $sedes = Sede::activas()->orderBy('nombre')->get();
+        return view('admin.usuarios.create', compact('roles', 'sedes'));
 
     }
 
@@ -45,23 +64,50 @@ class UsuarioController extends Controller
         $request->validate([
             "name"=> "required",
             "email"=> "required|unique:users",
-            "password"=> "required|confirmed"
+            "password"=> "required|confirmed",
+            //-------
+            'rod'      => 'required|string|exists:roles,name',
+            'sede_id'  => 'nullable|exists:sedes,id',
         ]);
 
         //Cargamos los datos
-        $usuario = new User();
-        $usuario->name = $request->name;
-        $usuario->email = $request->email;
-        $usuario->password = Hash::make($request->password);
+        //$usuario = new User();
+        //$usuario->name = $request->name;
+        //$usuario->email = $request->email;
+        //$usuario->password = Hash::make($request->password);
         
-        $usuario->save();
+        //$usuario->save();
 
-        $usuario->assignRole($request->rod);
+        //$usuario->assignRole($request->rod);
 
         //Redirige con mensaje de exito!!
-        return redirect()->route('admin.usuarios.index')
-            ->with('mensaje', 'Usuario guardado correctamente.')
-            ->with('icono', 'success');
+        //return redirect()->route('admin.usuarios.index')
+        //    ->with('mensaje', 'Usuario guardado correctamente.')
+        //    ->with('icono', 'success');
+
+        try {
+            $usuario = User::create([
+                'name'     => $request->name,
+                'email'    => $request->email,
+                'password' => Hash::make($request->password),
+                'sede_id'  => $request->sede_id,
+                'activo'   => true,
+            ]);
+
+            $usuario->assignRole($request->rod);
+
+            Log::info("Usuario creado: {$usuario->email} con rol {$request->rod}", ['admin' => auth()->id()]);
+
+            return redirect()->route('admin.usuarios.index')
+                ->with('mensaje', 'Usuario guardado correctamente.')
+                ->with('icono', 'success');
+
+        } catch (\Exception $e) {
+            Log::error('Error al crear usuario: ' . $e->getMessage());
+            return back()->withInput()
+                ->with('mensaje', 'Error al crear el usuario.')
+                ->with('icono', 'error');
+        }
 
     }
 
@@ -71,8 +117,12 @@ class UsuarioController extends Controller
     public function show($id)
     {
         //
-        $usuario = User::find($id);
-        return view('admin.usuarios.show', compact('usuario'));
+        //$usuario = User::find($id);
+        //return view('admin.usuarios.show', compact('usuario'));
+
+        $usuario = User::with(['sede', 'roles', 'permissions'])->findOrFail($id);
+        return view('admin.usuarios.show', compact('usuario'));       
+
     }
 
     /**
@@ -80,19 +130,24 @@ class UsuarioController extends Controller
      */
     public function edit($id)
     {
-        // Extrae todos los roles
-        $roles = Role::all();
-        // Extrae todos los datos del usuario
-        $usuario = User::find($id);
-        // Manda a la vista edición
-        return view('admin.usuarios.edit', compact('usuario', 'roles'));
+        //// Extrae todos los roles
+        //$roles = Role::all();
+        //// Extrae todos los datos del usuario
+        //$usuario = User::find($id);
+        //// Manda a la vista edición
+        //return view('admin.usuarios.edit', compact('usuario', 'roles'));
+
+        $usuario = User::with('roles')->findOrFail($id);
+        $roles   = Role::orderBy('name')->get();
+        $sedes   = Sede::activas()->orderBy('nombre')->get();
+        return view('admin.usuarios.edit', compact('usuario', 'roles', 'sedes'));
 
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request,  $id)
+    public function update_old(Request $request,  $id)
     {
         //
         /*
@@ -128,10 +183,52 @@ class UsuarioController extends Controller
 
     }
 
+    public function update(Request $request, $id)
+    {
+        $request->validate([
+            'name'     => 'required|string|max:255',
+            'email'    => 'required|email|unique:users,email,' . $id,
+            'password' => 'nullable|min:8|confirmed',
+            'rod'      => 'required|string|exists:roles,name',
+            'sede_id'  => 'nullable|exists:sedes,id',
+        ]);
+
+        try {
+            $usuario = User::findOrFail($id);
+
+            $data = [
+                'name'    => $request->name,
+                'email'   => $request->email,
+                'sede_id' => $request->sede_id,
+                'activo'  => $request->has('activo'),
+            ];
+
+            if ($request->filled('password')) {
+                $data['password'] = Hash::make($request->password);
+            }
+
+            $usuario->update($data);
+            $usuario->syncRoles($request->rod);
+
+            Log::info("Usuario actualizado: {$usuario->email}", ['admin' => auth()->id()]);
+
+            return redirect()->route('admin.usuarios.index')
+                ->with('mensaje', 'Usuario modificado correctamente.')
+                ->with('icono', 'success');
+
+        } catch (\Exception $e) {
+            Log::error('Error al actualizar usuario: ' . $e->getMessage());
+            return back()->withInput()
+                ->with('mensaje', 'Error al modificar el usuario.')
+                ->with('icono', 'error');
+        }
+    }
+
+
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy($id)
+    public function destroy_old($id)
     {
         //
          User::destroy($id);  
@@ -142,4 +239,35 @@ class UsuarioController extends Controller
             ->with('icono', 'success');
         
     }
+
+    public function destroy($id)
+    {
+        try {
+            // No permitir eliminarse a sí mismo
+            if (auth()->id() == $id) {
+                return back()
+                    ->with('mensaje', 'No puedes eliminar tu propio usuario.')
+                    ->with('icono', 'warning');
+            }
+
+            $usuario = User::findOrFail($id);
+            $email   = $usuario->email;
+            $usuario->delete();
+
+            Log::info("Usuario eliminado: {$email}", ['admin' => auth()->id()]);
+
+            return redirect()->route('admin.usuarios.index')
+                ->with('mensaje', 'Usuario eliminado correctamente.')
+                ->with('icono', 'success');
+
+        } catch (\Exception $e) {
+            Log::error('Error al eliminar usuario: ' . $e->getMessage());
+            return back()
+                ->with('mensaje', 'Error al eliminar el usuario.')
+                ->with('icono', 'error');
+        }
+    }
+
+
+
 }
