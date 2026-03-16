@@ -23,15 +23,15 @@ class DatabaseSeeder extends Seeder
 
         $this->call(
                 [
+                SedeSeeder::class,
                 RoleSeeder::class,
+                RoleAndPermissionSeeder::class,
                 ClientesSeeder::class,
                 InversionistasSeeder::class,
                 CatalogoSeeder::class,
                 TipoPrestamoSeeder::class,
                 FrecuenciasPagoSeeder::class,
                 TipoPrestamoFrecuenciaSeeder::class,
-                SedeSeeder::class,
-                RoleAndPermissionSeeder::class,
             ]
         );
 

@@ -20,6 +20,10 @@ class InversionistasSeeder extends Seeder
 
         DB::table('inversionistas')->insert([
             [
+                'sede_id'        => 1,
+                'created_by_id'  => 1,
+                'updated_by_id'  => 1,
+                //-----------------------------------------------
                 'nro_documento' => '41257894',
                 'nombre' => 'Ricardo',
                 'apellido' => 'Mendoza',
@@ -40,6 +44,10 @@ class InversionistasSeeder extends Seeder
                 'updated_at' => $now,
             ],
             [
+                'sede_id'        => 1,
+                'created_by_id'  => 1,
+                'updated_by_id'  => 1,
+                //-----------------------------------------------
                 'nro_documento' => '72145698',
                 'nombre' => 'Sofía',
                 'apellido' => 'Valdivia',
@@ -60,6 +68,10 @@ class InversionistasSeeder extends Seeder
                 'updated_at' => $now,
             ],
             [
+                'sede_id'        => 1,
+                'created_by_id'  => 1,
+                'updated_by_id'  => 1,
+                //-----------------------------------------------
                 'nro_documento' => '50987412',
                 'nombre' => 'Héctor',
                 'apellido' => 'Lagos',
@@ -80,6 +92,10 @@ class InversionistasSeeder extends Seeder
                 'updated_at' => $now,
             ],
             [
+                'sede_id'        => 2,
+                'created_by_id'  => 2,
+                'updated_by_id'  => 2,
+                //-----------------------------------------------
                 'nro_documento' => '73652148',
                 'nombre' => 'Elena',
                 'apellido' => 'Córdova',
@@ -100,6 +116,10 @@ class InversionistasSeeder extends Seeder
                 'updated_at' => $now,
             ],
             [
+                'sede_id'        => 2,
+                'created_by_id'  => 2,
+                'updated_by_id'  => 2,
+                //-----------------------------------------------
                 'nro_documento' => '45682319',
                 'nombre' => 'Daniel',
                 'apellido' => 'Quispe',

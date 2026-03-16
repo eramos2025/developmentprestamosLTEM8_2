@@ -22,6 +22,10 @@ class ClientesSeeder extends Seeder
 
         DB::table('clientes')->insert([
             [
+                'sede_id'        => 1,
+                'created_by_id'  => 1,
+                'updated_by_id'  => 1,
+                //----------------------------
                 'nro_documento' => '42351789',
                 'nombre' => 'María',
                 'apellido' => 'Gutiérrez',
@@ -42,6 +46,10 @@ class ClientesSeeder extends Seeder
                 'updated_at' => $now,
             ],
             [
+                'sede_id'        => 1,
+                'created_by_id'  => 1,
+                'updated_by_id'  => 1,
+                //----------------------------
                 'nro_documento' => '74851236',
                 'nombre' => 'Luis',
                 'apellido' => 'Salazar',
@@ -62,6 +70,10 @@ class ClientesSeeder extends Seeder
                 'updated_at' => $now,
             ],
             [
+                'sede_id'        => 1,
+                'created_by_id'  => 1,
+                'updated_by_id'  => 1,
+                //----------------------------
                 'nro_documento' => '50623981',
                 'nombre' => 'Carla',
                 'apellido' => 'Paredes',
@@ -82,6 +94,10 @@ class ClientesSeeder extends Seeder
                 'updated_at' => $now,
             ],
             [
+                'sede_id'        => 2,
+                'created_by_id'  => 2,
+                'updated_by_id'  => 2,
+                //----------------------------
                 'nro_documento' => '72639415',
                 'nombre' => 'Jorge',
                 'apellido' => 'Ramos',
@@ -102,6 +118,10 @@ class ClientesSeeder extends Seeder
                 'updated_at' => $now,
             ],
             [
+                'sede_id'        => 2,
+                'created_by_id'  => 2,
+                'updated_by_id'  => 2,
+                //----------------------------
                 'nro_documento' => '41563297',
                 'nombre' => 'Ana',
                 'apellido' => 'Fernández',

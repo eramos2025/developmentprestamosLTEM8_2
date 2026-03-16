@@ -363,7 +363,7 @@ return [
             ],    
         ],
         [
-            'text' => 'Roles',
+            'text' => 'Permisos',
             'icon' => 'fas fa-shield-alt',
             'can'  => 'roles.index',
             'submenu' => [
@@ -381,26 +381,31 @@ return [
                 [
                     'text' => 'Listado de usuaios',
                     'url' => 'admin/usuarios',
+                    'can'  => 'usuarios.index',
                 ],
             ],    
         ],
         [
             'text' => 'Empresarios',
             'icon' => 'fas fa-handshake',
+            'can'  => 'clientes.index',
             'submenu' => [
                 [
                     'text' => 'Listado de empresarios',
                     'url' => 'admin/clientes',
+                    'can'  => 'clientes.index',
                 ],
             ],    
         ],
         [
             'text' => 'Inversionistas',
             'icon' => 'fas fa-user-tie',
+            'can'  => 'inversionistas.index',
             'submenu' => [
                 [
                     'text' => 'Listado de Invesrionistas',
                     'url' => 'admin/inversionistas',
+                    'can'  => 'inversionistas.index',
                 ],
             ],    
         ],
@@ -412,6 +417,7 @@ return [
                 [
                     'text' => 'Tipos de Prestamos',
                     'url' => 'admin/tiposprestamos',
+                    'can'  => 'tiposprestamos.index',
                 ],
             ],    
         ],
@@ -430,20 +436,24 @@ return [
         [
             'text' => 'Pagos',
             'icon' => 'fas fa-money-bill',
+            'can'  => 'pagos.index',
             'submenu' => [
                 [
                     'text' => 'Listado de Pagos',
                     'url' => 'admin/pagos',
+                    'can'  => 'pagos.index',
                 ],
             ],    
         ],
         [
             'text' => 'Aprobaciones',
             'icon' => 'fas fa-network-wired',
+            'can'  => 'aprobaciones.index',
             'submenu' => [
                 [
                     'text' => 'Listado',
                     'url' => 'admin/aprobaciones',
+                    'can'  => 'aprobaciones.index',
                 ],
             ],    
         ],

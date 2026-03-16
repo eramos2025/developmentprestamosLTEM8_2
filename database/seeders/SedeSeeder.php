@@ -12,8 +12,8 @@ class SedeSeeder extends Seeder
         $sedes = [
             [
                 'codigo'      => 'LIMA-01',
-                'nombre'      => 'Sede Lima Centro',
-                'direccion'   => 'Av. Abancay 123, Lima',
+                'nombre'      => 'Sede Lima',
+                'direccion'   => 'Ca. Alfz. Mariano Santos Mateos 183, San Isidro',
                 'telefono'    => '01-4231234',
                 'responsable' => 'Administrador General',
                 'activo'      => true,

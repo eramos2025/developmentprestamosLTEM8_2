@@ -106,7 +106,7 @@ class RoleAndPermissionSeeder extends Seeder
             'edit',     // GET    /admin/tiposprestamos/{id}/edit
             'update',   // PUT    /admin/tiposprestamos/{id}
             'destroy',  // DELETE /admin/tiposprestamos/{id}
-            'ver-api',  // GET/PUT /admin/api/tiposprestamos/{id}/frecuencias (AJAX)
+            //'ver-api',  // GET/PUT /admin/api/tiposprestamos/{id}/frecuencias (AJAX)
         ],
 
         // ── Route::resource('clientes', ClienteController::class)
@@ -408,25 +408,34 @@ class RoleAndPermissionSeeder extends Seeder
                 'name'     => 'Supervisor Test',
                 'email'    => 'supervisor@test.com',
                 'password' => Hash::make('12345678'),
-                'sede_id'  => null,
+                'sede_id'  => $sedeLima01?->id, //null,
                 'activo'   => true,
                 'role'     => 'SUPERVISOR',
             ],
             // ── ASISTENTE — sede Lima Centro ─────────────────────────────────
             [
-                'name'     => 'Asistente Lima Centro',
+                'name'     => 'Asistente Lima',
                 'email'    => 'asistente@test.com',
                 'password' => Hash::make('12345678'),
-                'sede_id'  => $sedeLima01?->id,
+                'sede_id'  => null, //$sedeLima01?->id,
                 'activo'   => true,
                 'role'     => 'ASISTENTE',
             ],
             // ── AGENTE — sede Lima Norte ─────────────────────────────────────
             [
                 'name'     => 'Agente Lima Norte',
-                'email'    => 'agente@test.com',
+                'email'    => 'agentelimanorte@test.com',
                 'password' => Hash::make('12345678'),
                 'sede_id'  => $sedeLima02?->id,
+                'activo'   => true,
+                'role'     => 'AGENTE',
+            ],
+            // ── AGENTE — sede Lima       ─────────────────────────────────────
+            [
+                'name'     => 'Agente Lima',
+                'email'    => 'agentelima@test.com',
+                'password' => Hash::make('12345678'),
+                'sede_id'  => $sedeLima01?->id,
                 'activo'   => true,
                 'role'     => 'AGENTE',
             ],

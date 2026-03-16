@@ -24,7 +24,7 @@ class UsuarioController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index222()
     {
         //
         //$usuarios = User::all();
@@ -34,6 +34,39 @@ class UsuarioController extends Controller
         return view('admin.usuarios.index', compact('usuarios'));
 
     }
+
+    // ✅ DESPUÉS
+    public function index(Request $request)
+    {
+        $query = User::with(['sede', 'roles']);
+
+        if ($request->filled('buscar')) {
+            $buscar = $request->buscar;
+            $query->where(function ($q) use ($buscar) {
+                $q->where('name', 'like', "%{$buscar}%")
+                ->orWhere('email', 'like', "%{$buscar}%");
+            });
+        }
+
+        if ($request->filled('rol')) {
+            $query->role($request->rol);
+        }
+
+        if ($request->filled('sede_id')) {
+            $query->where('sede_id', $request->sede_id);
+        }
+
+        if ($request->filled('activo')) {
+            $query->where('activo', $request->activo);
+        }
+
+        $usuarios = $query->orderBy('name')->paginate(15)->withQueryString();
+        $roles    = Role::orderBy('id')->get();
+        $sedes    = Sede::activas()->orderBy('nombre')->get();
+
+        return view('admin.usuarios.index', compact('usuarios', 'roles', 'sedes'));
+    }
+
 
     /**
      * Show the form for creating a new resource.

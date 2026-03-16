@@ -17,6 +17,7 @@ class Pago extends Model
 
     protected $fillable = [
         'prestamo_id',
+        'sede_id',              // ← NUEVO: heredado del préstamo al crear las cuotas
         'nro_cuota',
         'monto_programado',
         'monto_pagado',
@@ -78,6 +79,12 @@ class Pago extends Model
     // ============================================
     // RELACIONES
     // ============================================
+
+    // ← NUEVA relación con sede
+    public function sede()
+    {
+        return $this->belongsTo(Sede::class);
+    }
 
     /**
      * Préstamo al que pertenece este pago

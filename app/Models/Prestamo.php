@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Scopes\SedeScope;
+use App\Models\Traits\RegistraUsuario;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
@@ -9,11 +11,12 @@ use Illuminate\Support\Facades\Storage;
 class Prestamo extends Model
 {
     //
-    use HasFactory;
+    use HasFactory, RegistraUsuario;  // ← AGREGAR RegistraUsuario
 
     protected $table = 'prestamos';
 
     protected $fillable = [
+        'sede_id',              // ← NUEVO: sede del préstamo
         'codigo',  // Campo agregado para código automático
         'cliente_id',
         'tipo_prestamo_id',
@@ -42,7 +45,10 @@ class Prestamo extends Model
         'prioridad',
         // Campos adicionales
         'numero_partida_registral',
-        'observaciones_generales'
+        'observaciones_generales',
+        // Auditoría estándar via Trait RegistraUsuario ← NUEVO
+        'created_by_id',
+        'updated_by_id',
     ];
 
 
@@ -61,6 +67,22 @@ class Prestamo extends Model
         'fecha_aprobacion' => 'datetime',
     ];
 
+
+    // ── Filtro automático por sede ────────────────────────────────────────
+    // ⚠️ AGREGAR este método booted() al modelo existente
+    protected static function booted(): void
+    {
+        static::addGlobalScope(new SedeScope());
+    }
+
+    // ── Relación con Sede ─────────────────────────────────────────────────
+    // ⚠️ AGREGAR esta relación al modelo existente
+    public function sede()
+    {
+        return $this->belongsTo(Sede::class);
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
 
     public function cliente()
     {  // Establece la relacion

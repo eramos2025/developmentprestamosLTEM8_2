@@ -104,33 +104,22 @@ Route::middleware(['auth', 'sede'])
         | Acceso: ADMINISTRADOR, SUPERVISOR
         |---------------------------------------------------------------------
         */
+        // DESPUÉS — API separada, protegida por prestamos.ajax
         Route::middleware('permission:tiposprestamos.index')
-            ->group(function () {
+                ->group(function () {
+                    Route::resource('tiposprestamos', TipoPrestamoController::class);
+            });
 
-                Route::resource('tiposprestamos', TipoPrestamoController::class);
-
-                // API interna — misma protección del módulo
-                // Permiso: tiposprestamos.ver-api
-                Route::middleware('permission:tiposprestamos.ver-api')
-                    ->prefix('api')
-                    ->group(function () {
-
-                        Route::get(
-                            'tiposprestamos/{id}/frecuencias',
-                            [TipoPrestamoController::class, 'obtenerFrecuencias']
-                        );
-
-                        Route::put(
-                            'tiposprestamos/{id}/frecuencias',
-                            [TipoPrestamoController::class, 'actualizarFrecuencias']
-                        );
-
-                        Route::get(
-                            'tiposprestamos/{id}/obtenerFrecuenciasHabilitadas',
-                            [TipoPrestamoController::class, 'obtenerFrecuenciasHabilitadas']
-                        );
-
-                    });
+        // Rutas API de frecuencias: accesibles para cualquiera que pueda crear préstamos
+        Route::middleware('permission:prestamos.ajax')
+                ->prefix('api')
+                ->group(function () {
+                    Route::get('tiposprestamos/{id}/frecuencias',
+                        [TipoPrestamoController::class, 'obtenerFrecuencias']);
+                    Route::put('tiposprestamos/{id}/frecuencias',
+                        [TipoPrestamoController::class, 'actualizarFrecuencias']);
+                    Route::get('tiposprestamos/{id}/obtenerFrecuenciasHabilitadas',
+                        [TipoPrestamoController::class, 'obtenerFrecuenciasHabilitadas']);
             });
 
 

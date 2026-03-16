@@ -34,7 +34,7 @@ class RoleController extends Controller
     public function index()
     {
         $roles = Role::withCount(['permissions', 'users'])
-            ->orderBy('name')
+            ->orderBy('id')
             ->get()
             ->map(function ($role) {
                 $role->protegido = in_array($role->name, self::ROLES_PROTEGIDOS);
@@ -95,8 +95,9 @@ class RoleController extends Controller
         $role = Role::with('permissions')->findOrFail($id);
 
         $permisosAgrupados = $role->permissions
-            ->groupBy(fn($p) => explode('.', $p->name)[0])
-            ->sortKeys();
+            ->sortBy('id')
+            ->groupBy(fn($p) => explode('.', $p->name)[0]);
+            //->sortKeys();
 
         $usuarios = User::role($role->name)
             ->with('sede')
@@ -214,6 +215,7 @@ class RoleController extends Controller
         return Permission::orderBy('name')
             ->get()
             ->groupBy(fn($p) => explode('.', $p->name)[0])
-            ->sortKeys();
+            ->sortBy(fn($permisos) => $permisos->min('id'));
+            // ->sortKeys();
     }
 }

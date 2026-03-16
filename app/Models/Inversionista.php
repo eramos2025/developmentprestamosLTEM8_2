@@ -2,18 +2,21 @@
 
 namespace App\Models;
 
+use App\Models\Scopes\SedeScope;
+use App\Models\Traits\RegistraUsuario;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Inversionista extends Model
 {
 
-    use HasFactory;
+    use HasFactory, RegistraUsuario;
 
     protected $table = 'inversionistas';
 
     //FALTABA ESTO:
     protected $fillable = [
+        'sede_id',           // ← NUEVO
         'codigo',  // Campo agregado para código automático
         'nro_documento',
         'nombre',
@@ -30,13 +33,28 @@ class Inversionista extends Model
         //'nro_cuenta_principal',
         'monto_inversion',
         'comentarios',
+        'created_by_id',    // ← NUEVO
+        'updated_by_id',    // ← NUEVO
     ];
 
     protected $casts = [
         'monto_inversion' => 'decimal:2',
     ];
 
-    // Relación con archivos
+    // ── Filtro automático por sede ────────────────────────────────────────
+    protected static function booted(): void
+    {
+        static::addGlobalScope(new SedeScope());
+    }
+
+    // ── Relaciones ────────────────────────────────────────────────────────
+
+    public function sede()
+    {
+        return $this->belongsTo(Sede::class);
+    }
+
+    // Relación con archivos  ──────────────────────────────────────────────
     public function archivos()
     {
         return $this->hasMany(InversionistaArchivo::class, 'inversionista_id');
